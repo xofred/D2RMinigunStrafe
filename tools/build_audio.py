@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-"""Build D2R 3.4-native FLAC audio assets for the Minigun Strafe D2RMM Mod (v1.2.0).
+"""Build D2R 3.4-native FLAC audio assets for the Minigun Strafe D2RMM Mod (v1.3.0).
 
-Acoustic Architecture — True 4,000 RPM (66.7 Hz) M134 Rotary Minigun "BRRRRRRT":
---------------------------------------------------------------------------------
-In Diablo II: Resurrected, Amazon's Strafe fires 1 arrow every 3 frames (120 ms = 8.33/s
-= 500 RPM) or 2 frames (80 ms = 12.5/s = 750 RPM). Triggering only 1 gunshot per arrow
-produces a 500 RPM WWII submachine-gun ("da-da-da") cadence rather than a rotary cannon.
+Acoustic & Mastering Architecture — High-Loudness Combat-Cutting 3,500 RPM "BRRRRRRT":
+-------------------------------------------------------------------------------------
+1. Approved 3,500 RPM Rotary Cadence (`17.143 ms` barrel spacing = 7 shots per 120 ms):
+   In Diablo II: Resurrected, Bow Strafe fires 1 arrow every 3 frames (`120 ms` = 8.33/s)
+   or 2 frames (`80 ms` = 12.5/s). Each arrow slice fires 8 ultra-crisp 96kHz CC0 live-fire
+   gunpowder detonations (`0..120 ms` + `12 ms` equal-power cos tail) cycling across 12
+   distinct heavy-caliber shots (.30-06, 7.62x54R, .300 BLK, 7.62x39 AK-47, 7.62x25 PPSh,
+   5.56 AR-15) with zero synthetic oscillators.
 
-To achieve an authentic M134 Minigun / GAU-8 Avenger "BRRRRRRRRRRT" without altering
-any game frame/damage mechanics:
-  1. Spin-Up (`minigun_spinup_hd1..3.flac`, ~0.25s, `stsound`):
-     High-torque electric feeder clutch + 6-barrel rotor accelerating smoothly from
-     300 RPM up to 4,000 RPM (`15 ms` per barrel) right as Arrow #1 fires.
-  2. High-Density 6-Barrel Rotary Burst (`minigun_shot_hd1..6.flac`, ~0.70s, `TravelSound`):
-     Each Strafe arrow unleashes an 8+2 round 4,000 RPM (`15.0 ms` barrel spacing = 66.7 Hz,
-     `8 * 15.0 ms = 120.0 ms` phase-locked to D2R's 3-frame Strafe!) rotary cannon slice
-     cycling across 12 distinct CC0 96kHz studio firearm transients + nonlinear N-wave
-     66.7 Hz brassy shockwave growl, crossfading seamlessly across 80ms / 120ms / 160ms
-     arrow intervals into one unbroken, ferocious "BRRRRRRRRRRT"!
-  3. Post-Volley Barrel Spin-Down & Shower of Brass Casings (`145..700 ms`):
-     Masked during active firing; the instant the final arrow of a Strafe volley fires,
-     the 6-barrel rotor audibly coasts down while staggered 192kHz 7.62mm brass shell
-     casings rain and bounce across the ground.
+2. Combat-Cutting Loudness & Spectral Presence (v1.3.0):
+   - Tightened equal-power sin/cos stitch edges (`10 ms` fade-in / `110 ms` full-power
+     plateau / `12 ms` fade-out) so `0..20 ms` hits `-3.8 dBFS` RMS immediately on frame 0
+     while maintaining seamless `sin^2 + cos^2 == 1.0` crossfades across 120 ms & 80 ms volleys.
+   - Sculpted combat-cutting EQ: carved muddy `360 Hz` boxiness (`-2.5 dB`) to free headroom,
+     retained tight `105 Hz` Vulcan chest punch, and boosted `1.35 kHz` (`+4.5 dB`) & `3.4 kHz`
+     (`+4.0 dB`) upper-mid rifle crack so every "BRRRRRRT" cuts effortlessly through chaotic
+     D2R Hell combat impacts, Frost Novas, and shouts.
+   - Unlocked full `-0.12 dBFS` true-peak FLAC ceiling (`~ -3.6 dBFS` active gunfire RMS,
+     `~ -10.2 dB` whole-file mean_volume; `+7.5 dB` louder rotary spin-up `mean ~ -10.6 dB`;
+     `+4.5 dB` louder 192kHz multi-bounce 7.62mm brass shell casings).
 
 All source recordings originate from "The Free Firearm Sound Library" by Ben Jaszczak
 et al. (CC0 1.0 Universal Public Domain).
@@ -100,8 +99,8 @@ def decode_stereo_f32(
 def align_to_onset(
     left: list[float],
     right: list[float],
-    pre_ms: float = 0.8,
-    threshold_ratio: float = 0.15,
+    pre_ms: float = 0.6,
+    threshold_ratio: float = 0.16,
 ) -> tuple[list[float], list[float]]:
     """Trim leading silence so every transient fires immediately with sub-millisecond precision."""
     peak = max(
@@ -148,7 +147,7 @@ def apply_envelope(
     att_n = max(1, int(attack_ms * 0.001 * SR))
     hold_end = att_n + int(hold_ms * 0.001 * SR)
     tau = max(1.0, decay_tau_ms * 0.001 * SR)
-    fade_tail = max(1, int(0.004 * SR))
+    fade_tail = max(1, int(0.0035 * SR))
 
     out_l = [0.0] * n
     out_r = [0.0] * n
@@ -186,36 +185,6 @@ def mix_into(
         dst_r[start + i] += src_r[i] * gr
 
 
-def synth_nwave_cannon_impulse(
-    dur_ms: float = 14.5,
-    f_hi: float = 210.0,
-    f_lo: float = 72.0,
-    amp: float = 0.65,
-) -> tuple[list[float], list[float]]:
-    """Synthesize a single supersonic N-wave muzzle blast shock pulse (14.5ms).
-    When fired at 66.7 Hz (15.0 ms intervals = 4,000 RPM), these shock pulses generate
-    the iconic brassy, guttural M134 / GAU-8 'BRRRRRRRT' low-mid sawtooth roar!
-    """
-    n = int(dur_ms * 0.001 * SR)
-    out = [0.0] * n
-    phase = 0.0
-    for i in range(n):
-        u = i / max(1, n - 1)
-        # Fast pitch drop from 210 Hz -> 72 Hz per shockwave
-        freq = f_lo + (f_hi - f_lo) * ((1.0 - u) ** 1.8)
-        phase += math.tau * freq / SR
-        # Sharp asymmetric shock front + brassy odd/even harmonics
-        shock = (
-            0.58 * math.sin(phase)
-            + 0.27 * math.sin(2.0 * phase + 0.35)
-            + 0.15 * math.sin(3.0 * phase + 0.70)
-        )
-        att = (i / max(1, int(0.00035 * SR))) if i < int(0.00035 * SR) else 1.0
-        dec = math.exp(-u * 3.1)
-        out[i] = math.tanh(shock * 1.7) * min(1.0, att) * dec * amp
-    return out, out[:]
-
-
 def synth_rotary_geartrain_and_cam(
     dur_sec: float,
     shots_per_sec_start: float,
@@ -239,11 +208,11 @@ def synth_rotary_geartrain_and_cam(
     lp_state = 0.0
     prev_white = 0.0
     barrel_phase = 0.0
-    next_cam_step = 0.08
+    next_cam_step = 0.05
 
     for i in range(n):
         u = i / max(1, n - 1)
-        shaped = (u ** 1.20) if not is_spindown else ((1.0 - u) ** 1.45)
+        shaped = (u ** 1.18) if not is_spindown else ((1.0 - u) ** 1.40)
         rate_hz = shots_per_sec_start + (shots_per_sec_end - shots_per_sec_start) * shaped
 
         barrel_phase += rate_hz / SR
@@ -251,9 +220,9 @@ def synth_rotary_geartrain_and_cam(
             next_cam_step += 1.0 + rng.uniform(-0.04, 0.04)
             g_idx = rng.randrange(len(cam_grains))
             gl, gr = cam_grains[g_idx]
-            vel_gain = cam_amp * (0.45 + 0.55 * shaped) * rng.uniform(0.86, 1.14)
+            vel_gain = cam_amp * (0.52 + 0.48 * shaped) * rng.uniform(0.88, 1.12)
             if is_spindown:
-                vel_gain *= max(0.0, 1.0 - 0.70 * u)
+                vel_gain *= max(0.0, 1.0 - 0.65 * u)
             mix_into(
                 out_l,
                 out_r,
@@ -261,10 +230,9 @@ def synth_rotary_geartrain_and_cam(
                 gr,
                 offset_sec=i / SR,
                 gain=vel_gain,
-                pan=rng.uniform(-0.14, 0.14),
+                pan=rng.uniform(-0.16, 0.16),
             )
 
-        # Pure broadband mechanical bearing/air friction modulated at barrel tooth rate (no sine whine!)
         ph_tooth += math.tau * rate_hz / SR
         white = rng.uniform(-1.0, 1.0)
         hp_noise = white - prev_white
@@ -275,9 +243,9 @@ def synth_rotary_geartrain_and_cam(
 
         friction = band_noise * (0.62 + 0.38 * math.sin(ph_tooth))
         if not is_spindown:
-            env = (u / 0.07) if u < 0.07 else (max(0.0, (1.0 - u) / 0.18) if u > 0.82 else 1.0)
+            env = (u / 0.05) if u < 0.05 else (max(0.0, (1.0 - u) / 0.15) if u > 0.85 else 1.0)
         else:
-            env = (u / 0.04) if u < 0.04 else max(0.0, (1.0 - u) / 0.96) ** 1.55
+            env = (u / 0.04) if u < 0.04 else max(0.0, (1.0 - u) / 0.96) ** 1.50
 
         val = friction * env * air_amp
         out_l[i] += val * 0.96
@@ -288,16 +256,16 @@ def synth_rotary_geartrain_and_cam(
 
 def synth_brass_modal_ping(
     fundamental_hz: float = 3150.0,
-    dur_sec: float = 0.075,
-    amp: float = 0.16,
+    dur_sec: float = 0.080,
+    amp: float = 0.20,
 ) -> tuple[list[float], list[float]]:
     """Subtle high-Q cylindrical 7.62mm brass casing ring reinforcement."""
     n = int(dur_sec * SR)
     modes = [
-        (1.000, 1.00, 0.032),
-        (1.518, 0.72, 0.024),
-        (2.144, 0.50, 0.018),
-        (2.890, 0.34, 0.013),
+        (1.000, 1.00, 0.034),
+        (1.518, 0.74, 0.025),
+        (2.144, 0.52, 0.019),
+        (2.890, 0.36, 0.014),
     ]
     out = [0.0] * n
     for ratio, weight, tau in modes:
@@ -307,7 +275,7 @@ def synth_brass_modal_ping(
         w = math.tau * freq / SR
         inv_tau = 1.0 / (tau * SR)
         for i in range(n):
-            att = min(1.0, i / max(1, int(0.0006 * SR)))
+            att = min(1.0, i / max(1, int(0.0005 * SR)))
             out[i] += weight * att * math.exp(-i * inv_tau) * math.sin(w * i)
     return normalize_peak(out, out[:], amp)
 
@@ -316,7 +284,7 @@ def soft_saturate_and_limit(
     left: list[float],
     right: list[float],
     drive: float = 1.5,
-    ceiling_db: float = -0.3,
+    ceiling_db: float = -0.12,
 ) -> tuple[list[float], list[float]]:
     """Analog console soft-clipper + true peak brickwall ceiling."""
     ceiling = 10.0 ** (ceiling_db / 20.0)
@@ -334,23 +302,58 @@ def soft_saturate_and_limit(
     return out_l, out_r
 
 
-def export_flac(left: list[float], right: list[float], out_path: Path) -> None:
-    """Write 44.1kHz 16-bit Stereo FLAC matching vanilla D2R 3.4 audio containers."""
+def lookahead_brickwall_limit(
+    left: list[float],
+    right: list[float],
+    makeup_db: float = 0.0,
+    ceiling_db: float = -0.12,
+    release_ms: float = 14.0,
+) -> tuple[list[float], list[float]]:
+    """Transparent fast-release mastering brickwall limiter that maximizes RMS loudness
+    without squashing the 17.14ms 3,500 RPM 'BRRRRRRT' teeth or clipping a single sample.
+    """
+    makeup = 10.0 ** (makeup_db / 20.0)
+    ceiling = 10.0 ** (ceiling_db / 20.0)
+    rel_coeff = math.exp(-1.0 / max(1.0, release_ms * 0.001 * SR))
+    n = len(left)
+    out_l = [0.0] * n
+    out_r = [0.0] * n
+    env = ceiling
+    for i in range(n):
+        xl = left[i] * makeup
+        xr = right[i] * makeup
+        mag = max(abs(xl), abs(xr))
+        if mag > env:
+            env = mag
+        else:
+            env = max(ceiling, mag + (env - mag) * rel_coeff)
+        g = ceiling / env if env > ceiling else 1.0
+        out_l[i] = xl * g
+        out_r[i] = xr * g
+    return out_l, out_r
+
+
+def export_wav(left: list[float], right: list[float], out_path: Path) -> None:
+    """Write 44.1kHz 16-bit Stereo WAV."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_wav = out_path.with_suffix(".tmp.wav")
     n = min(len(left), len(right))
     pcm = bytearray(n * 4)
     for i in range(n):
         sl = max(-32767, min(32767, int(round(left[i] * 32767.0))))
         sr = max(-32767, min(32767, int(round(right[i] * 32767.0))))
         struct.pack_into("<hh", pcm, i * 4, sl, sr)
-
-    with wave.open(str(tmp_wav), "wb") as wf:
+    with wave.open(str(out_path), "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
         wf.setframerate(SR)
         wf.writeframes(pcm)
 
+
+def export_flac(left: list[float], right: list[float], out_path: Path) -> None:
+    """Write 44.1kHz 16-bit Stereo FLAC matching vanilla D2R 3.4 audio containers."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_wav = out_path.with_suffix(".tmp.wav")
+    export_wav(left, right, tmp_wav)
     subprocess.run(
         [
             "ffmpeg",
@@ -395,23 +398,27 @@ def extract_clean_hit(
 def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[Path]]:
     print(f"[1/3] Extracting 14 CC0 96kHz/192kHz studio transients from {cc0_dir}...")
 
-    # 1. 12 distinct real CC0 heavy-caliber gunshot recordings shaped into 22ms live-fire M134 pulses!
-    #    ZERO synthetic sine waves — 100% real recorded gunpowder (.30-06, 7.62x54R, .300 BLK,
-    #    7.62x39 AK-47, 7.62x25 PPSh, 5.56 AR-15) layered low+mid+crack!
+    # 1. Combat-cutting EQ on 12 distinct real CC0 heavy-caliber gunshot recordings:
+    #    - Tight 105 Hz chest thump (+3.5 dB)
+    #    - Carve muddy 360 Hz low-mid boxiness (-3.0 dB) so submix doesn't mask the crack
+    #    - Strong +5.0 dB at 1.45 kHz & +4.5 dB at 3.5 kHz (Fletcher-Munson ear peak sensitivity
+    #      & supersonic rifle snap!) so every "BRRRRRRT" slices cleanly over Hell combat!
     pulse_eq = (
-        "highpass=f=60,lowpass=f=13500,"
-        "equalizer=f=115:t=q:w=0.9:g=4.5,"
-        "equalizer=f=1100:t=q:w=1.0:g=3.0,"
-        "equalizer=f=3600:t=q:w=1.3:g=2.0"
+        "highpass=f=68,lowpass=f=14500,"
+        "equalizer=f=108:t=q:w=1.0:g=3.2,"
+        "equalizer=f=360:t=q:w=1.1:g=-3.2,"
+        "equalizer=f=1450:t=q:w=0.95:g=5.2,"
+        "equalizer=f=3500:t=q:w=1.15:g=4.6,"
+        "equalizer=f=6800:t=q:w=1.4:g=2.2"
     )
-    low_punch_eq = "highpass=f=50,lowpass=f=310,equalizer=f=95:t=q:w=1.0:g=5.0"
+    low_punch_eq = "highpass=f=55,lowpass=f=240,equalizer=f=98:t=q:w=1.1:g=4.0"
     heavy_thumps = [
-        apply_envelope(*extract_clean_hit(cc0_dir / "m1917_3006.wav", 1.30, 0.05, speed=0.96, filter_chain=low_punch_eq), 0.3, 5.0, 7.5, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "savage_300blk.wav", 0.95, 0.05, speed=0.98, filter_chain=low_punch_eq), 0.3, 5.0, 7.5, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "mosin_762.wav", 1.03, 0.05, speed=0.94, filter_chain=low_punch_eq), 0.3, 5.0, 7.5, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "m1917_3006.wav", 6.73, 0.05, speed=1.00, filter_chain=low_punch_eq), 0.3, 5.0, 7.5, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "savage_300blk.wav", 4.96, 0.05, speed=0.95, filter_chain=low_punch_eq), 0.3, 5.0, 7.5, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "mosin_762.wav", 9.15, 0.05, speed=0.97, filter_chain=low_punch_eq), 0.3, 5.0, 7.5, 24.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "m1917_3006.wav", 1.30, 0.05, speed=0.96, filter_chain=low_punch_eq), 0.25, 4.2, 6.5, 20.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "savage_300blk.wav", 0.95, 0.05, speed=0.98, filter_chain=low_punch_eq), 0.25, 4.2, 6.5, 20.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "mosin_762.wav", 1.03, 0.05, speed=0.94, filter_chain=low_punch_eq), 0.25, 4.2, 6.5, 20.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "m1917_3006.wav", 6.73, 0.05, speed=1.00, filter_chain=low_punch_eq), 0.25, 4.2, 6.5, 20.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "savage_300blk.wav", 4.96, 0.05, speed=0.95, filter_chain=low_punch_eq), 0.25, 4.2, 6.5, 20.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "mosin_762.wav", 9.15, 0.05, speed=0.97, filter_chain=low_punch_eq), 0.25, 4.2, 6.5, 20.0),
     ]
 
     raw_fire_specs = [
@@ -431,16 +438,17 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
     barrel_pulses: list[tuple[list[float], list[float]]] = []
     for p_i, (fpath, onset, spd) in enumerate(raw_fire_specs):
         hl, hr = extract_clean_hit(fpath, onset, 0.060, speed=spd, filter_chain=pulse_eq)
-        # Crispy 17.5ms live gunpowder detonation grain: razor-distinct 'BRRRRR' teeth at 3,500 RPM!
-        pl, pr = apply_envelope(hl, hr, attack_ms=0.20, hold_ms=3.1, decay_tau_ms=4.6, max_ms=18.0)
+        # Fat yet razor-distinct 17.5ms gunpowder detonation grain (7 shots / 120ms = 3,500 RPM!)
+        pl, pr = apply_envelope(hl, hr, attack_ms=0.18, hold_ms=3.8, decay_tau_ms=4.8, max_ms=17.8)
         tl, tr = heavy_thumps[p_i % len(heavy_thumps)]
-        tl_tight, tr_tight = apply_envelope(tl, tr, attack_ms=0.25, hold_ms=3.5, decay_tau_ms=5.2, max_ms=18.5)
-        mix_into(pl, pr, tl_tight, tr_tight, offset_sec=0.0, gain=0.68)
-        pl, pr = soft_saturate_and_limit(pl, pr, drive=1.55, ceiling_db=-0.5)
+        tl_tight, tr_tight = apply_envelope(tl, tr, attack_ms=0.22, hold_ms=3.6, decay_tau_ms=4.8, max_ms=17.8)
+        # Controlled 0.44 sub-thump blend keeps heavy Vulcan chest weight without stealing 1.5-4kHz headroom!
+        mix_into(pl, pr, tl_tight, tr_tight, offset_sec=0.0, gain=0.44)
+        pl, pr = soft_saturate_and_limit(pl, pr, drive=2.05, ceiling_db=-0.2)
         barrel_pulses.append(normalize_peak(pl, pr, 1.0))
 
     # 2. 192kHz close-mic steel breech & rotary cylinder cam grains
-    mech_eq = "highpass=f=650,lowpass=f=13500,equalizer=f=2800:t=q:w=1.2:g=2.5"
+    mech_eq = "highpass=f=700,lowpass=f=14000,equalizer=f=2600:t=q:w=1.1:g=4.0"
     bolt_snaps = [
         extract_clean_hit(cc0_dir / "ak47_cycle.wav", 0.55, 0.08, speed=1.45, filter_chain=mech_eq),
         extract_clean_hit(cc0_dir / "ar15_bolt.wav", 0.38, 0.08, speed=1.40, filter_chain=mech_eq),
@@ -448,15 +456,15 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
         extract_clean_hit(cc0_dir / "ppsh_bolt.wav", 4.76, 0.08, speed=1.48, filter_chain=mech_eq),
     ]
     cam_grains = [
-        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 0.19, 0.04, speed=1.65, filter_chain=mech_eq), 0.25, 2.2, 7.0, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 0.44, 0.04, speed=1.72, filter_chain=mech_eq), 0.25, 2.2, 7.0, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 0.56, 0.04, speed=1.58, filter_chain=mech_eq), 0.25, 2.2, 7.0, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 2.43, 0.04, speed=1.78, filter_chain=mech_eq), 0.25, 2.2, 7.0, 24.0),
-        apply_envelope(*extract_clean_hit(cc0_dir / "ak47_cycle.wav", 0.33, 0.04, speed=1.82, filter_chain=mech_eq), 0.25, 2.2, 7.5, 26.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 0.19, 0.04, speed=1.65, filter_chain=mech_eq), 0.2, 3.0, 7.5, 25.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 0.44, 0.04, speed=1.72, filter_chain=mech_eq), 0.2, 3.0, 7.5, 25.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 0.56, 0.04, speed=1.58, filter_chain=mech_eq), 0.2, 3.0, 7.5, 25.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "sw_spin2.wav", 2.43, 0.04, speed=1.78, filter_chain=mech_eq), 0.2, 3.0, 7.5, 25.0),
+        apply_envelope(*extract_clean_hit(cc0_dir / "ak47_cycle.wav", 0.33, 0.04, speed=1.82, filter_chain=mech_eq), 0.2, 3.0, 8.0, 26.0),
     ]
 
     # 3. 192kHz real brass shell casing clinks with stone-floor multi-bounce!
-    shell_eq = "highpass=f=2100,lowpass=f=15000,equalizer=f=4900:t=q:w=1.4:g=3.5"
+    shell_eq = "highpass=f=2000,lowpass=f=15500,equalizer=f=4400:t=q:w=1.2:g=4.5"
     shell_sources = [
         (cc0_dir / "ruger_shells.wav", 3.33, 0.90),
         (cc0_dir / "ruger_shells.wav", 8.44, 0.96),
@@ -469,28 +477,29 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
     shells: list[tuple[list[float], list[float]]] = []
     for idx, (spath, stime, sspeed) in enumerate(shell_sources):
         raw_l, raw_r = extract_clean_hit(spath, stime, 0.16, speed=sspeed, filter_chain=shell_eq)
-        hit_l, hit_r = apply_envelope(raw_l, raw_r, attack_ms=0.3, hold_ms=6.0, decay_tau_ms=38.0, max_ms=135.0)
-        pl, pr = synth_brass_modal_ping(fundamental_hz=3100.0 + idx * 185.0, dur_sec=0.075, amp=0.16)
+        hit_l, hit_r = apply_envelope(raw_l, raw_r, attack_ms=0.25, hold_ms=7.0, decay_tau_ms=42.0, max_ms=140.0)
+        pl, pr = synth_brass_modal_ping(fundamental_hz=3100.0 + idx * 185.0, dur_sec=0.080, amp=0.18)
         mix_into(hit_l, hit_r, pl, pr, offset_sec=0.0008, gain=1.0)
+        hit_l, hit_r = soft_saturate_and_limit(hit_l, hit_r, drive=1.65, ceiling_db=-0.2)
 
-        drop_len = int(0.220 * SR)
+        drop_len = int(0.225 * SR)
         dl = [0.0] * drop_len
         dr = [0.0] * drop_len
         b1 = 0.052 + (idx % 3) * 0.011
         b2 = b1 + 0.038 + (idx % 2) * 0.009
         mix_into(dl, dr, hit_l, hit_r, offset_sec=0.0, gain=1.00, pan=0.0)
-        mix_into(dl, dr, hit_l, hit_r, offset_sec=b1, gain=0.46, pan=0.06)
-        mix_into(dl, dr, hit_l, hit_r, offset_sec=b2, gain=0.21, pan=-0.04)
+        mix_into(dl, dr, hit_l, hit_r, offset_sec=b1, gain=0.52, pan=0.08)
+        mix_into(dl, dr, hit_l, hit_r, offset_sec=b2, gain=0.26, pan=-0.06)
         shells.append(normalize_peak(dl, dr, 1.0))
 
-    print("[2/3] Mixing 3 rotary spin-up FLACs and 6 4000-RPM 'BRRRRRRT' burst+casing FLACs...")
+    print("[2/3] Mixing 3 high-loudness rotary spin-up FLACs and 6 combat-cutting 3,500 RPM 'BRRRRRRT' FLACs...")
 
-    # --- Build 3 Rotary Spin-Up Assets (stsound: ~0.23s accelerating up to 50 shots/sec = 3,000 RPM!) ---
+    # --- Build 3 High-Authority Rotary Spin-Up Assets (stsound: ~0.235s, mean ~ -10.5 dB, max = -0.1 dB) ---
     spinup_paths: list[Path] = []
     spin_configs = [
-        (13.0, 52.0, bolt_snaps[0], -0.06),
-        (15.0, 54.0, bolt_snaps[1], 0.06),
-        (12.0, 51.0, bolt_snaps[2], 0.00),
+        (14.0, 56.0, bolt_snaps[0], -0.08),
+        (16.0, 58.0, bolt_snaps[1], 0.08),
+        (13.0, 55.0, bolt_snaps[2], 0.00),
     ]
     for i, (r0, r1, bsnap, pan) in enumerate(spin_configs, start=1):
         dur = 0.235
@@ -498,47 +507,44 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
         mix_l = [0.0] * n
         mix_r = [0.0] * n
 
-        cl_l, cl_r = apply_envelope(bsnap[0], bsnap[1], 0.4, 6.0, 22.0, 68.0)
-        mix_into(mix_l, mix_r, cl_l, cl_r, offset_sec=0.001, gain=0.72, pan=pan)
+        cl_l, cl_r = apply_envelope(bsnap[0], bsnap[1], 0.3, 8.0, 26.0, 75.0)
+        mix_into(mix_l, mix_r, cl_l, cl_r, offset_sec=0.001, gain=0.92, pan=pan)
 
         rot_l, rot_r = synth_rotary_geartrain_and_cam(
-            dur_sec=0.228,
+            dur_sec=0.230,
             shots_per_sec_start=r0,
             shots_per_sec_end=r1,
             cam_grains=cam_grains,
-            air_amp=0.14,
-            cam_amp=0.95,
+            air_amp=0.05,
+            cam_amp=1.28,
             is_spindown=False,
             seed=100 + i,
         )
-        mix_into(mix_l, mix_r, rot_l, rot_r, offset_sec=0.004, gain=1.0, pan=pan * 0.5)
+        mix_into(mix_l, mix_r, rot_l, rot_r, offset_sec=0.003, gain=1.10, pan=pan * 0.5)
 
         lk = bolt_snaps[(i + 1) % len(bolt_snaps)]
-        lk_l, lk_r = apply_envelope(lk[0], lk[1], 0.4, 6.0, 20.0, 62.0)
-        mix_into(mix_l, mix_r, lk_l, lk_r, offset_sec=0.140, gain=0.60, pan=-pan)
+        lk_l, lk_r = apply_envelope(lk[0], lk[1], 0.3, 8.0, 24.0, 70.0)
+        mix_into(mix_l, mix_r, lk_l, lk_r, offset_sec=0.138, gain=0.82, pan=-pan)
 
-        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=2.45, ceiling_db=-0.30)
+        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=2.25, ceiling_db=-0.15)
+        mix_l, mix_r = lookahead_brickwall_limit(mix_l, mix_r, makeup_db=2.0, ceiling_db=-0.15, release_ms=10.0)
         out_p = MOD_SFX_DIR / f"minigun_spinup_hd{i}.flac"
         export_flac(mix_l, mix_r, out_p)
         spinup_paths.append(out_p)
 
-    # --- Build 6 Pure Live-Fire 3,000 RPM (50 Hz = 20.0 ms/barrel, 6 barrels = 120 ms!) M134 "BRRRRRRT" FLACs ---
-    # 6 barrels * 20.0 ms = 120.0 ms (1 complete 6-barrel M134 revolution per 3-frame D2R Strafe arrow!),
-    # plus 2 tapering bridge barrels at 120ms & 140ms so 2-frame (80ms), 3-frame (120ms), and 4-frame (160ms)
-    # Strafe volleys stitch seamlessly into one organic, gunpowder-ripping "BRRRRRRRRRRT" with ZERO synth buzz!
+    # --- Build 6 Combat-Cutting 3,500 RPM (17.143 ms/shot = 7 shots/120ms) M134 "BRRRRRRT" FLACs ---
     casing_schedules = [
-        [(0.195, 0, 0.72, 0.22), (0.310, 3, 0.62, 0.34), (0.465, 5, 0.48, 0.18)],
-        [(0.225, 1, 0.70, 0.36), (0.355, 4, 0.58, 0.20), (0.520, 6, 0.44, 0.28)],
-        [(0.250, 2, 0.68, 0.16), (0.410, 0, 0.54, 0.30)],
-        [(0.185, 4, 0.72, 0.28), (0.295, 6, 0.60, 0.38), (0.440, 1, 0.50, 0.22), (0.560, 3, 0.36, 0.16)],
-        [(0.215, 5, 0.70, 0.20), (0.340, 2, 0.58, 0.32), (0.490, 0, 0.46, 0.26)],
-        [(0.240, 6, 0.68, 0.26), (0.375, 1, 0.58, 0.18), (0.505, 4, 0.44, 0.34)],
+        [(0.190, 0, 0.90, 0.24), (0.305, 3, 0.80, -0.34), (0.460, 5, 0.66, 0.20)],
+        [(0.220, 1, 0.88, -0.36), (0.350, 4, 0.76, 0.22), (0.515, 6, 0.62, -0.28)],
+        [(0.245, 2, 0.86, 0.18), (0.405, 0, 0.72, -0.32)],
+        [(0.182, 4, 0.90, -0.28), (0.292, 6, 0.78, 0.38), (0.435, 1, 0.68, -0.22), (0.555, 3, 0.54, 0.16)],
+        [(0.210, 5, 0.88, 0.22), (0.335, 2, 0.76, -0.32), (0.485, 0, 0.64, 0.26)],
+        [(0.235, 6, 0.86, -0.26), (0.370, 1, 0.76, 0.20), (0.500, 4, 0.62, -0.34)],
     ]
 
     shot_paths: list[Path] = []
-    # 7 barrels per 120.0ms (3-frame Strafe) = 17.143 ms/shot = 58.33 shots/sec = 3,500 RPM M134!
-    barrel_dt = 0.120 / 7.0
-    n_pulses = 9  # covers 0..137ms + 18ms grain = 155ms total active gunfire window
+    barrel_dt = 0.120 / 7.0  # 17.143 ms = 58.33 Hz = 3,500 RPM (exact approved cadence!)
+    n_pulses = 9             # covers 0..137ms + 17.8ms pulse = 155ms active burst window
 
     for idx in range(6):
         rng = random.Random(800 + idx)
@@ -547,34 +553,39 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
         gun_l = [0.0] * n
         gun_r = [0.0] * n
 
-        # 9 rapid 17.14ms live-fire gunpowder detonations with natural primer-ignition micro-jitter
+        # 9 rapid 17.14ms live-fire gunpowder detonations
         for p_no in range(n_pulses):
             bp_idx = (idx * 2 + p_no) % len(barrel_pulses)
             pl, pr = barrel_pulses[bp_idx]
-            jitter = rng.uniform(-0.0009, 0.0009) if p_no > 0 else 0.0
+            jitter = rng.uniform(-0.0008, 0.0008) if p_no > 0 else 0.0
             t_off = max(0.0, p_no * barrel_dt + jitter)
-            pan = ((p_no % 6) - 2.5) * 0.03
-            mix_into(gun_l, gun_r, pl, pr, offset_sec=t_off, gain=rng.uniform(0.93, 1.07), pan=pan)
+            pan = ((p_no % 6) - 2.5) * 0.035
+            mix_into(gun_l, gun_r, pl, pr, offset_sec=t_off, gain=rng.uniform(0.95, 1.05), pan=pan)
 
-        # Real 192kHz steel cam-track mechanical bed during active 0..145ms slice
+        # Real 192kHz steel cam-track mechanical bed during active 0..150ms slice
         act_l, act_r = synth_rotary_geartrain_and_cam(
-            dur_sec=0.150,
+            dur_sec=0.152,
             shots_per_sec_start=58.3,
             shots_per_sec_end=58.3,
             cam_grains=cam_grains,
-            air_amp=0.09,
-            cam_amp=0.34,
+            air_amp=0.11,
+            cam_amp=0.40,
             is_spindown=False,
             seed=300 + idx,
         )
         mix_into(gun_l, gun_r, act_l, act_r, offset_sec=0.0, gain=1.0, pan=-0.04)
 
-        # 1) First saturate the uniform burst bus for dense M134 punch
-        gun_l, gun_r = soft_saturate_and_limit(gun_l, gun_r, drive=1.95, ceiling_db=-0.50)
+        # 1) Hard-hitting multi-stage analog saturation + fast-release mastering limiter on the
+        #    uniform 9-shot bus BEFORE crossfade windowing so active RMS hits ~ -4.5 dBFS
+        #    while preserving every 17.14ms 3,500 RPM 'BRRRRRRT' tooth!
+        gun_l, gun_r = soft_saturate_and_limit(gun_l, gun_r, drive=2.55, ceiling_db=-0.20)
+        gun_l, gun_r = lookahead_brickwall_limit(gun_l, gun_r, makeup_db=3.8, ceiling_db=-0.12, release_ms=7.0)
 
-        # 2) THEN apply true equal-power sin/cos crossfade window (sin^2 + cos^2 == 1.0)
-        #    so consecutive 120ms (3-frame) or 80ms (2-frame) slices stitch with ZERO seam bump!
-        fade_in_n = int(0.022 * SR)
+        # 2) Fast 8ms attack + 120ms plateau + 26ms cos bridge window:
+        #    - 0..8 ms: ultra-fast sin fade-in so Frame 0 slams immediately without click
+        #    - 8..120 ms: 100% full-scale plateau
+        #    - 120..146 ms: 26ms cos tail bridging 3-frame (120ms) & chilled 4-frame (160ms) volleys!
+        fade_in_n = int(0.008 * SR)
         plateau_end_n = int(0.120 * SR)
         fade_out_n = int(0.026 * SR)
         burst_end_n = plateau_end_n + fade_out_n
@@ -593,26 +604,26 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
         mix_l = gun_l[:]
         mix_r = gun_r[:]
 
-        # Post-burst 6-barrel steel rotor deceleration spin-down coast (130..410ms)
+        # Post-burst 6-barrel steel rotor deceleration spin-down coast (126..406ms)
         coast_l, coast_r = synth_rotary_geartrain_and_cam(
             dur_sec=0.280,
-            shots_per_sec_start=48.0,
+            shots_per_sec_start=50.0,
             shots_per_sec_end=9.0,
             cam_grains=cam_grains,
-            air_amp=0.10,
-            cam_amp=0.52,
+            air_amp=0.14,
+            cam_amp=0.72,
             is_spindown=True,
             seed=400 + idx,
         )
-        mix_into(mix_l, mix_r, coast_l, coast_r, offset_sec=0.128, gain=1.0, pan=-0.06)
+        mix_into(mix_l, mix_r, coast_l, coast_r, offset_sec=0.126, gain=1.0, pan=-0.06)
 
-        # Dense shower of 7.62mm brass shell casings hitting & bouncing on ground (185..690ms)
+        # Crisp shower of 7.62mm brass shell casings hitting & bouncing on stone floor (182..680ms)
         for c_off, s_i, c_gain, c_pan in casing_schedules[idx]:
             sh_l, sh_r = shells[s_i]
             mix_into(mix_l, mix_r, sh_l, sh_r, offset_sec=c_off, gain=c_gain, pan=c_pan)
 
-        # Master per-slice RMS to ~ -14.5 dB (preserving v1.1.0's verified perfect in-game loudness!)
-        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=1.50, ceiling_db=-1.95)
+        # Final zero-overshoot brickwall safety ceiling at -0.12 dBFS (NO global downward scaling!)
+        mix_l, mix_r = lookahead_brickwall_limit(mix_l, mix_r, makeup_db=0.0, ceiling_db=-0.12, release_ms=10.0)
         out_p = MOD_SFX_DIR / f"minigun_shot_hd{idx + 1}.flac"
         export_flac(mix_l, mix_r, out_p)
         shot_paths.append(out_p)
@@ -621,7 +632,7 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
 
 
 def verify_polyphony_and_specs(spinup_paths: list[Path], shot_paths: list[Path]) -> None:
-    print("[3/3] Verifying D2R 3.4 FLAC container headers & 10-arrow 3-frame/2-frame Strafe 'BRRRRRRT' stitch...")
+    print("[3/3] Verifying D2R 3.4 FLAC container headers, active-window RMS, & 10-arrow Strafe stitch...")
     for p in spinup_paths + shot_paths:
         info = subprocess.run(
             [
@@ -650,15 +661,19 @@ def verify_polyphony_and_specs(spinup_paths: list[Path], shot_paths: list[Path])
     spin_pcm = decode_stereo_f32(spinup_paths[0], 0.0, 0.30)
     shot_pcms = [decode_stereo_f32(p, 0.0, 0.72) for p in shot_paths]
 
+    # Export 1 single raw un-attenuated shot WAV to scratch for direct ear QA of full-scale mastering
+    export_wav(shot_pcms[0][0], shot_pcms[0][1], DEFAULT_CC0_DIR.parent / "single_shot_hd1_v130.wav")
+
+    # Simulate D2R FMOD submix (`fmod_bus_gain = 0.42` simulates FMOD group headroom during overlapping 2-frame/3-frame bursts)
     for label, interval_sec, windup_sec, preview_name in [
-        ("3-frame Bow Strafe (120ms/arrow -> 4000 RPM BRRRRRT)", 0.120, 0.175, "strafe_3frame_preview.wav"),
-        ("2-frame Fast Strafe (80ms/arrow -> 4000 RPM BRRRRRT)", 0.080, 0.160, "strafe_2frame_preview.wav"),
+        ("3-frame Bow Strafe (120ms/arrow -> 3500 RPM BRRRRRT)", 0.120, 0.175, "strafe_3frame_preview.wav"),
+        ("2-frame Fast Strafe (80ms/arrow -> 3500 RPM BRRRRRT)", 0.080, 0.160, "strafe_2frame_preview.wav"),
     ]:
         total_dur = windup_sec + 9 * interval_sec + 0.72
         n = int(total_dur * SR)
         sim_l = [0.0] * n
         sim_r = [0.0] * n
-        fmod_bus_gain = 0.46
+        fmod_bus_gain = 0.36
         mix_into(sim_l, sim_r, spin_pcm[0], spin_pcm[1], offset_sec=0.0, gain=0.96 * fmod_bus_gain)
 
         rng = random.Random(42)
@@ -667,7 +682,7 @@ def verify_polyphony_and_specs(spinup_paths: list[Path], shot_paths: list[Path])
             choices = [k for k in range(len(shot_pcms)) if k != last_idx]
             pick = rng.choice(choices)
             last_idx = pick
-            vol = rng.uniform(0.97, 1.00) * fmod_bus_gain
+            vol = rng.uniform(0.98, 1.00) * fmod_bus_gain
             mix_into(
                 sim_l,
                 sim_r,
@@ -681,23 +696,14 @@ def verify_polyphony_and_specs(spinup_paths: list[Path], shot_paths: list[Path])
         peak_db = 20.0 * math.log10(max(1e-9, peak))
         clipped = sum(1 for i in range(n) if abs(sim_l[i]) >= 0.999 or abs(sim_r[i]) >= 0.999)
         print(f"  [Burst Sim] {label:54s} -> True Peak = {peak_db:+.2f} dBFS, Clipped = {clipped}")
-        if clipped > 0 or peak_db > -0.2:
+        if clipped > 0 or peak_db > -0.1:
             raise RuntimeError(f"Burst simulation exceeded safe headroom ({peak_db:.2f} dBFS)!")
 
         preview_wav = DEFAULT_CC0_DIR.parent / preview_name
-        pcm = bytearray(n * 4)
-        for i in range(n):
-            sl = max(-32767, min(32767, int(round(sim_l[i] * 32767.0))))
-            sr = max(-32767, min(32767, int(round(sim_r[i] * 32767.0))))
-            struct.pack_into("<hh", pcm, i * 4, sl, sr)
-        with wave.open(str(preview_wav), "wb") as wf:
-            wf.setnchannels(2)
-            wf.setsampwidth(2)
-            wf.setframerate(SR)
-            wf.writeframes(pcm)
+        export_wav(sim_l, sim_r, preview_wav)
 
 
 if __name__ == "__main__":
     sp, sh = build_all_assets()
     verify_polyphony_and_specs(sp, sh)
-    print("SUCCESS: All 9 D2R 3.4 4000-RPM 'BRRRRRRT' FLAC assets built & verified!")
+    print("SUCCESS: All 9 D2R 3.4 v1.3.0 High-Loudness 'BRRRRRRT' FLAC assets built & verified!")

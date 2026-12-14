@@ -1,5 +1,5 @@
 /**
- * D2R Minigun Strafe SFX Mod (D2RMM) — v1.2.0
+ * D2R Minigun Strafe SFX Mod (D2RMM) — v1.3.0
  * Target Game Version: Diablo II: Resurrected 3.4.29496.0 (Reign of the Warlock & Base/LoD)
  *
  * Architecture & Strict Isolation Guarantee:
@@ -13,47 +13,84 @@
  *    - Pointing `Strafe.cltmissilea -> strafearrow` (and `cltmissileb -> strafebolt`), and
  *    - Binding `strafearrow.TravelSound` (and `strafebolt.TravelSound`) to dedicated new
  *      `sounds.txt` groups (`amazon_strafe_minigun_1` -> `amazon_strafe_minigun_hd1..6` with
- *      `Group Size = 6`, `Compound = 0`, `Defer Inst = 0`, `Stop Inst = 0`, `Falloff = 0`,
- *      `Tracking = 1`, `Priority = 100`)
+ *      `Group Size = 6`, `Compound = 0`, `Defer Inst = 0`, `Stop Inst = 0`)
  *    isolates the Minigun sound 100% to Strafe without touching Normal Attack, Multiple Shot,
  *    Guided Arrow, Elemental Arrows, Act 1 Rogue Mercenaries, or any combat/frame math!
+ *
+ * v1.3.0 FMOD 3D Attenuation & Combat Bus Fixes:
+ * - `Tracking = 0`: Anchors the M134 muzzle roar and falling brass shell casings at the
+ *   Amazon's firing coordinates (`distance = 0` from listener) for the entire 700ms duration
+ *   instead of riding the flying `strafearrow` downrange off-screen!
+ * - `Falloff = 3`: Uses D2R's screen-wide Boss/Thunder 3D curve (replacing `Falloff = 0`,
+ *   which in D2R `sounds.txt` is the tiny short-range ambient torch curve!).
+ * - `Channel = sfx/combat/impacts_hd` (`Priority = 200`, `3dSpread = 180`): High-polyphony
+ *   (`Compound = 0` arrow impact bus) dry combat routing immune to Frost Nova / Firestorm
+ *   submix ducking on `sfx/player-skills_hd` (with `sfx/combat/explosion_hd` on `overdrive`).
  */
 
 const VOLUME_PRESETS = {
   overdrive: {
+    shotSdChannel: 'sfx/combat/impacts_sd',
+    shotHdChannel: 'sfx/combat/explosion_hd',
+    spinSdChannel: 'sfx/player-skills_sd',
+    spinHdChannel: 'sfx/eax/player-skills_shouts',
     shotMin: '255',
     shotMax: '255',
     spinMin: '255',
     spinMax: '255',
-    is2D: '1',
-    falloff: '0',
+    is2D: '0',
+    tracking: '0',
+    falloff: '3',
+    priority: '200',
+    spread: '180',
     lfe: '35',
   },
   balanced: {
-    shotMin: '252',
+    shotSdChannel: 'sfx/combat/impacts_sd',
+    shotHdChannel: 'sfx/combat/impacts_hd',
+    spinSdChannel: 'sfx/player-skills_sd',
+    spinHdChannel: 'sfx/combat/impacts_hd',
+    shotMin: '255',
     shotMax: '255',
-    spinMin: '245',
+    spinMin: '250',
     spinMax: '255',
     is2D: '0',
-    falloff: '0',
+    tracking: '0',
+    falloff: '3',
+    priority: '200',
+    spread: '180',
     lfe: '30',
   },
   moderate: {
-    shotMin: '205',
-    shotMax: '230',
-    spinMin: '195',
-    spinMax: '220',
+    shotSdChannel: 'sfx/player-skills_sd',
+    shotHdChannel: 'sfx/player-skills_hd',
+    spinSdChannel: 'sfx/player-skills_sd',
+    spinHdChannel: 'sfx/player-skills_hd',
+    shotMin: '220',
+    shotMax: '235',
+    spinMin: '210',
+    spinMax: '225',
     is2D: '0',
-    falloff: '0',
+    tracking: '0',
+    falloff: '2',
+    priority: '180',
+    spread: '120',
     lfe: '25',
   },
   subtle: {
+    shotSdChannel: 'sfx/player-skills_sd',
+    shotHdChannel: 'sfx/player-skills_hd',
+    spinSdChannel: 'sfx/player-skills_sd',
+    spinHdChannel: 'sfx/player-skills_hd',
     shotMin: '155',
-    shotMax: '180',
+    shotMax: '175',
     spinMin: '145',
-    spinMax: '170',
+    spinMax: '165',
     is2D: '0',
-    falloff: '1',
+    tracking: '0',
+    falloff: '2',
+    priority: '120',
+    spread: '90',
     lfe: '20',
   },
 };
@@ -146,13 +183,13 @@ patchTsvVariants(
     }
 
     const sdTemplate =
+      sounds.rows.find((r) => r.Sound === 'impact_arrow_1') ||
       sounds.rows.find((r) => r.Sound === 'amazon_multi_arrow_1') ||
-      sounds.rows.find((r) => r.Sound === 'weapon_bow_1') ||
       sounds.rows[sounds.rows.length - 1];
 
     const hdTemplate =
+      sounds.rows.find((r) => r.Sound === 'impact_arrow_hd_1') ||
       sounds.rows.find((r) => r.Sound === 'amazon_multi_arrow_hd1') ||
-      sounds.rows.find((r) => r.Sound === 'weapon_bow_hd_1') ||
       sounds.rows[sounds.rows.length - 1];
 
     let nextIdx = findMaxSoundIndex(sounds.rows) + 1;
@@ -163,7 +200,7 @@ patchTsvVariants(
         buildSoundRow(sdTemplate, nextIdx, {
           Sound: `${SPINUP_SD_BASE}${i}`,
           Redirect: i === 1 ? `${SPINUP_HD_BASE}1` : '',
-          Channel: 'sfx/player-skills_sd',
+          Channel: vol.spinSdChannel,
           FileName: `skill\\amazon\\minigun_spinup_hd${i}.flac`,
           'Volume Min': vol.spinMin,
           'Volume Max': vol.spinMax,
@@ -180,11 +217,11 @@ patchTsvVariants(
           Compound: '6',
           Falloff: vol.falloff,
           LFEMix: vol.lfe,
-          '3dSpread': '90',
-          Priority: '100',
+          '3dSpread': vol.spread,
+          Priority: vol.priority,
           Stream: '0',
           Is2D: vol.is2D,
-          Tracking: '1',
+          Tracking: vol.tracking,
           Solo: '0',
           'Music Vol': '0',
           'Block 1': '-1',
@@ -203,7 +240,7 @@ patchTsvVariants(
         buildSoundRow(hdTemplate, nextIdx, {
           Sound: `${SPINUP_HD_BASE}${i}`,
           Redirect: '',
-          Channel: 'sfx/player-skills_hd',
+          Channel: vol.spinHdChannel,
           FileName: `skill\\amazon\\minigun_spinup_hd${i}.flac`,
           'Volume Min': vol.spinMin,
           'Volume Max': vol.spinMax,
@@ -220,11 +257,11 @@ patchTsvVariants(
           Compound: '6',
           Falloff: vol.falloff,
           LFEMix: vol.lfe,
-          '3dSpread': '90',
-          Priority: '100',
+          '3dSpread': vol.spread,
+          Priority: vol.priority,
           Stream: '0',
           Is2D: vol.is2D,
-          Tracking: '1',
+          Tracking: vol.tracking,
           Solo: '0',
           'Music Vol': '0',
           'Block 1': '-1',
@@ -243,7 +280,7 @@ patchTsvVariants(
         buildSoundRow(sdTemplate, nextIdx, {
           Sound: `${SHOT_SD_BASE}${i}`,
           Redirect: i === 1 ? `${SHOT_HD_BASE}1` : '',
-          Channel: 'sfx/player-skills_sd',
+          Channel: vol.shotSdChannel,
           FileName: `skill\\amazon\\minigun_shot_hd${i}.flac`,
           'Volume Min': vol.shotMin,
           'Volume Max': vol.shotMax,
@@ -260,11 +297,11 @@ patchTsvVariants(
           Compound: '0',
           Falloff: vol.falloff,
           LFEMix: vol.lfe,
-          '3dSpread': '90',
-          Priority: '100',
+          '3dSpread': vol.spread,
+          Priority: vol.priority,
           Stream: '0',
           Is2D: vol.is2D,
-          Tracking: '1',
+          Tracking: vol.tracking,
           Solo: '0',
           'Music Vol': '0',
           'Block 1': '-1',
@@ -278,16 +315,15 @@ patchTsvVariants(
     }
 
     // D. Rapid-Fire Minigun Shot + Brass Casings HD group
-    //    `Compound = 0` + `Defer Inst = 0` + `Stop Inst = 0` ensures EVERY 2-frame/3-frame
-    //    Strafe shot plays dynamically while allowing delayed brass shell tails to ring out.
-    //    `Falloff = 0` + `Volume 252-255` + `Priority = 100` eliminates isometric camera
-    //    distance attenuation so Strafe punches with full M134 Vulcan authority!
+    //    `Tracking = 0` + `Falloff = 3` + `Priority = 200` + `Channel = sfx/combat/impacts_hd`
+    //    keeps every 3,500 RPM "BRRRRRRT" slice and brass casing anchored right at the Amazon
+    //    with zero flying-arrow rolloff and zero Frost Nova submix ducking!
     for (let i = 1; i <= SHOT_GROUP_SIZE; i += 1) {
       sounds.rows.push(
         buildSoundRow(hdTemplate, nextIdx, {
           Sound: `${SHOT_HD_BASE}${i}`,
           Redirect: '',
-          Channel: 'sfx/player-skills_hd',
+          Channel: vol.shotHdChannel,
           FileName: `skill\\amazon\\minigun_shot_hd${i}.flac`,
           'Volume Min': vol.shotMin,
           'Volume Max': vol.shotMax,
@@ -304,11 +340,11 @@ patchTsvVariants(
           Compound: '0',
           Falloff: vol.falloff,
           LFEMix: vol.lfe,
-          '3dSpread': '90',
-          Priority: '100',
+          '3dSpread': vol.spread,
+          Priority: vol.priority,
           Stream: '0',
           Is2D: vol.is2D,
-          Tracking: '1',
+          Tracking: vol.tracking,
           Solo: '0',
           'Music Vol': '0',
           'Block 1': '-1',
