@@ -1,5 +1,5 @@
 /**
- * D2R Minigun Strafe SFX Mod (D2RMM)
+ * D2R Minigun Strafe SFX Mod (D2RMM) — v1.1.0
  * Target Game Version: Diablo II: Resurrected 3.4.29496.0 (Reign of the Warlock & Base/LoD)
  *
  * Architecture & Strict Isolation Guarantee:
@@ -13,16 +13,49 @@
  *    - Pointing `Strafe.cltmissilea -> strafearrow` (and `cltmissileb -> strafebolt`), and
  *    - Binding `strafearrow.TravelSound` (and `strafebolt.TravelSound`) to dedicated new
  *      `sounds.txt` groups (`amazon_strafe_minigun_1` -> `amazon_strafe_minigun_hd1..6` with
- *      `Group Size = 6`, `Compound = 0`, `Defer Inst = 0`, `Stop Inst = 0`, `Tracking = 0`)
+ *      `Group Size = 6`, `Compound = 0`, `Defer Inst = 0`, `Stop Inst = 0`, `Falloff = 0`,
+ *      `Tracking = 1`, `Priority = 100`)
  *    isolates the Minigun sound 100% to Strafe without touching Normal Attack, Multiple Shot,
  *    Guided Arrow, Elemental Arrows, Act 1 Rogue Mercenaries, or any combat/frame math!
  */
 
 const VOLUME_PRESETS = {
-  heavy: { shotMin: '230', shotMax: '255', spinMin: '185', spinMax: '215' },
-  balanced: { shotMin: '202', shotMax: '236', spinMin: '160', spinMax: '190' },
-  moderate: { shotMin: '162', shotMax: '190', spinMin: '128', spinMax: '152' },
-  subtle: { shotMin: '128', shotMax: '152', spinMin: '100', spinMax: '122' },
+  overdrive: {
+    shotMin: '255',
+    shotMax: '255',
+    spinMin: '255',
+    spinMax: '255',
+    is2D: '1',
+    falloff: '0',
+    lfe: '35',
+  },
+  balanced: {
+    shotMin: '252',
+    shotMax: '255',
+    spinMin: '245',
+    spinMax: '255',
+    is2D: '0',
+    falloff: '0',
+    lfe: '30',
+  },
+  moderate: {
+    shotMin: '205',
+    shotMax: '230',
+    spinMin: '195',
+    spinMax: '220',
+    is2D: '0',
+    falloff: '0',
+    lfe: '25',
+  },
+  subtle: {
+    shotMin: '155',
+    shotMax: '180',
+    spinMin: '145',
+    spinMax: '170',
+    is2D: '0',
+    falloff: '1',
+    lfe: '20',
+  },
 };
 
 const SPINUP_GROUP_SIZE = 3;
@@ -60,7 +93,6 @@ function patchTsvVariants(relativePaths, patchFn) {
     try {
       tsv = D2RMM.readTsv(filePath);
     } catch (err) {
-      // Older pre-3.0 clients without `global\excel\base\` can safely skip base tables.
       return;
     }
     if (!tsv || !Array.isArray(tsv.rows) || tsv.rows.length === 0) {
@@ -106,7 +138,6 @@ function buildSoundRow(templateRow, indexValue, overrides) {
 patchTsvVariants(
   ['global\\excel\\sounds.txt', 'global\\excel\\base\\sounds.txt'],
   (sounds) => {
-    // Idempotency check in case another script already registered these IDs
     const existingNames = new Set(sounds.rows.map((r) => r.Sound));
     if (existingNames.has(`${SHOT_HD_BASE}1`)) {
       return false;
@@ -145,12 +176,12 @@ patchTsvVariants(
           'Stop Inst': '0',
           Duration: '0',
           Compound: '6',
-          Falloff: '1',
-          LFEMix: '20',
+          Falloff: vol.falloff,
+          LFEMix: vol.lfe,
           '3dSpread': '90',
           Priority: '100',
           Stream: '0',
-          Is2D: '0',
+          Is2D: vol.is2D,
           Tracking: '1',
           Solo: '0',
           'Music Vol': '0',
@@ -185,12 +216,12 @@ patchTsvVariants(
           'Stop Inst': '0',
           Duration: '0',
           Compound: '6',
-          Falloff: '1',
-          LFEMix: '20',
+          Falloff: vol.falloff,
+          LFEMix: vol.lfe,
           '3dSpread': '90',
           Priority: '100',
           Stream: '0',
-          Is2D: '0',
+          Is2D: vol.is2D,
           Tracking: '1',
           Solo: '0',
           'Music Vol': '0',
@@ -225,13 +256,13 @@ patchTsvVariants(
           'Stop Inst': '0',
           Duration: '0',
           Compound: '0',
-          Falloff: '1',
-          LFEMix: '25',
+          Falloff: vol.falloff,
+          LFEMix: vol.lfe,
           '3dSpread': '90',
-          Priority: '92',
+          Priority: '100',
           Stream: '0',
-          Is2D: '0',
-          Tracking: '0',
+          Is2D: vol.is2D,
+          Tracking: '1',
           Solo: '0',
           'Music Vol': '0',
           'Block 1': '-1',
@@ -247,7 +278,8 @@ patchTsvVariants(
     // D. Rapid-Fire Minigun Shot + Brass Casings HD group
     //    `Compound = 0` + `Defer Inst = 0` + `Stop Inst = 0` ensures EVERY 2-frame/3-frame
     //    Strafe shot plays dynamically while allowing delayed brass shell tails to ring out.
-    //    `Tracking = 0` keeps gunshots & dropping brass casings anchored at the Amazon's feet!
+    //    `Falloff = 0` + `Volume 252-255` + `Priority = 100` eliminates isometric camera
+    //    distance attenuation so Strafe punches with full M134 Vulcan authority!
     for (let i = 1; i <= SHOT_GROUP_SIZE; i += 1) {
       sounds.rows.push(
         buildSoundRow(hdTemplate, nextIdx, {
@@ -268,13 +300,13 @@ patchTsvVariants(
           'Stop Inst': '0',
           Duration: '0',
           Compound: '0',
-          Falloff: '1',
-          LFEMix: '25',
+          Falloff: vol.falloff,
+          LFEMix: vol.lfe,
           '3dSpread': '90',
-          Priority: '92',
+          Priority: '100',
           Stream: '0',
-          Is2D: '0',
-          Tracking: '0',
+          Is2D: vol.is2D,
+          Tracking: '1',
           Solo: '0',
           'Music Vol': '0',
           'Block 1': '-1',
@@ -292,7 +324,6 @@ patchTsvVariants(
 );
 
 // 3. Patch ONLY `strafearrow` (and optionally `strafebolt`) `TravelSound` in `missiles.txt`
-//    Zero combat/velocity/range/damage/ammo columns are touched!
 patchTsvVariants(
   ['global\\excel\\missiles.txt', 'global\\excel\\base\\missiles.txt'],
   (missiles) => {
@@ -311,7 +342,6 @@ patchTsvVariants(
 );
 
 // 4. Patch ONLY `Strafe` (*Id = 26) client missile pointers & startup sound in `skills.txt`
-//    Zero damage, attack rate, frame rollback, mana, or synergy columns are touched!
 patchTsvVariants(
   ['global\\excel\\skills.txt', 'global\\excel\\base\\skills.txt'],
   (skills) => {

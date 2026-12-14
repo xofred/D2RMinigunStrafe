@@ -99,7 +99,7 @@ const modJson = JSON.parse(
   fs.readFileSync(path.join(MOD_DIR, 'mod.json'), 'utf8')
 );
 assert.equal(typeof modJson.name, 'string');
-assert.equal(modJson.version, '1.0.0');
+assert.equal(modJson.version, '1.1.0');
 assert.ok(Array.isArray(modJson.config) && modJson.config.length === 5);
 
 const sfxDir = path.join(MOD_DIR, 'hd', 'global', 'sfx', 'skill', 'amazon');
@@ -275,7 +275,10 @@ console.log('  Verified missiles.txt & base/missiles.txt: arrow, bolt, multiples
   assert.equal(hdShotHead.Compound, '0');
   assert.equal(hdShotHead['Defer Inst'], '0');
   assert.equal(hdShotHead['Stop Inst'], '0');
-  assert.equal(hdShotHead.Tracking, '0');
+  assert.equal(hdShotHead.Tracking, '1');
+  assert.equal(hdShotHead.Falloff, '0');
+  assert.equal(hdShotHead.Priority, '100');
+  assert.equal(hdShotHead['Volume Max'], '255');
 
   const hdSpinHead = appended.find((r) => r.Sound === 'amazon_strafe_spinup_hd1');
   assert.equal(hdSpinHead['Group Size'], '3');
@@ -288,7 +291,7 @@ console.log('=== [3/4] Testing D2RMM Option Matrix (Crossbow toggle, Spin-up mod
 const simNoXbow = runD2rmmSimulation({
   applyToCrossbows: false,
   spinupMode: 'vanilla_grunt',
-  volumePreset: 'heavy',
+  volumePreset: 'overdrive',
   pitchVariation: false,
   legacySdSupport: false,
 });

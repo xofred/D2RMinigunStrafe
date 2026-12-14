@@ -4,22 +4,22 @@
   "description": "将亚马逊「扫射 (Strafe, Skill ID 26)」替换为火神炮机械旋转启动音、高密度厚重连射声与错落金属弹壳落地尾音。纯音效修改，零战斗数值改动，不影响普攻、多重箭、导引箭与 A1 罗格佣兵。",
   "author": "ClownRadar Lab",
   "website": "https://github.com/xofred/d2r-clown-radar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "config": [
     {
       "id": "volumePreset",
       "name": "Volume Preset / 火神炮音量档位",
-      "description": "Adjusts Strafe minigun firing, mechanical spin-up, and shell casing volume relative to D2R master SFX.",
+      "description": "Adjusts Strafe minigun firing, mechanical spin-up, and shell casing loudness relative to D2R master SFX.",
       "type": "select",
       "defaultValue": "balanced",
       "options": [
         {
-          "value": "heavy",
-          "name": "Heavy Vulcan / 重火力拉满 (115%)"
+          "value": "overdrive",
+          "name": "Overdrive 2D Direct / 暴力直通超载 (130% 越过3D衰减·最响)"
         },
         {
           "value": "balanced",
-          "name": "Balanced / 标准均衡 (100% 推荐)"
+          "name": "Full Vulcan / 满血标准火力 (100% 推荐默认·对齐冰爆响度)"
         },
         {
           "value": "moderate",
@@ -27,7 +27,7 @@
         },
         {
           "value": "subtle",
-          "name": "Subtle / 低调内敛 (65%)"
+          "name": "Subtle / 低调内敛 (60%)"
         }
       ]
     },

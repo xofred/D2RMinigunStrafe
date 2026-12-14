@@ -457,8 +457,8 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
         mix_r = [0.0] * n
 
         # Initial heavy feeder clutch clack at 0ms
-        cl_l, cl_r = apply_envelope(bsnap[0], bsnap[1], 0.4, 5.0, 17.0, 58.0)
-        mix_into(mix_l, mix_r, cl_l, cl_r, offset_sec=0.001, gain=0.55, pan=pan)
+        cl_l, cl_r = apply_envelope(bsnap[0], bsnap[1], 0.4, 6.0, 22.0, 68.0)
+        mix_into(mix_l, mix_r, cl_l, cl_r, offset_sec=0.001, gain=0.72, pan=pan)
 
         # Accelerating 6-barrel steel cam-track clicks + subtle DC gear whine
         rot_l, rot_r = synth_rotary_geartrain_and_cam(
@@ -466,8 +466,8 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
             rpm_start=rpm0,
             rpm_end=rpm1,
             cam_grains=cam_grains,
-            motor_amp=0.14,
-            cam_amp=0.68,
+            motor_amp=0.22,
+            cam_amp=0.92,
             is_spindown=False,
             seed=100 + i,
         )
@@ -475,22 +475,23 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
 
         # Breech bolt lock-in snap right before Shot #1 fires (~138ms)
         lk = bolt_snaps[(i + 1) % len(bolt_snaps)]
-        lk_l, lk_r = apply_envelope(lk[0], lk[1], 0.4, 5.0, 18.0, 60.0)
-        mix_into(mix_l, mix_r, lk_l, lk_r, offset_sec=0.135, gain=0.45, pan=-pan)
+        lk_l, lk_r = apply_envelope(lk[0], lk[1], 0.4, 6.0, 22.0, 68.0)
+        mix_into(mix_l, mix_r, lk_l, lk_r, offset_sec=0.135, gain=0.62, pan=-pan)
 
-        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=1.22, ceiling_db=-3.4)
+        # Master to vanilla D2R HD standard (-0.3 dBFS peak, ~ -13.5 dB mean)
+        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=2.65, ceiling_db=-0.30)
         out_p = MOD_SFX_DIR / f"minigun_spinup_hd{i}.flac"
         export_flac(mix_l, mix_r, out_p)
         spinup_paths.append(out_p)
 
-    # --- Build 6 Minigun Shot + Mechanical Rotary Cam + Staggered Brass Casings + Spin-Down Tail (~0.66s) ---
+    # --- Build 6 Minigun Shot + Mechanical Rotary Cam + Staggered Brass Casings + Spin-Down Tail (~0.68s) ---
     casing_schedules = [
-        [(0.225, 0, 0.42, 0.24), (0.395, 3, 0.28, 0.34)],
-        [(0.285, 1, 0.40, 0.36), (0.465, 5, 0.26, 0.18)],
-        [(0.335, 2, 0.35, 0.16)],  # slightly sparser variation avoids clutter in 10-shot volleys
-        [(0.205, 4, 0.41, 0.28), (0.365, 6, 0.27, 0.38)],
-        [(0.260, 5, 0.40, 0.20), (0.435, 0, 0.28, 0.32)],
-        [(0.310, 6, 0.39, 0.26), (0.450, 4, 0.26, 0.16)],
+        [(0.225, 0, 0.76, 0.24), (0.395, 3, 0.54, 0.34)],
+        [(0.285, 1, 0.74, 0.36), (0.465, 5, 0.52, 0.18)],
+        [(0.335, 2, 0.66, 0.16)],  # slightly sparser variation avoids clutter in 10-shot volleys
+        [(0.205, 4, 0.74, 0.28), (0.365, 6, 0.53, 0.38)],
+        [(0.260, 5, 0.74, 0.20), (0.435, 0, 0.54, 0.32)],
+        [(0.310, 6, 0.72, 0.26), (0.450, 4, 0.52, 0.16)],
     ]
 
     shot_paths: list[Path] = []
@@ -500,38 +501,36 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
         gun_l = [0.0] * n
         gun_r = [0.0] * n
 
-        # Layer A: Tight sub/low-mid heavy caliber thump (0..88ms, beefy chest punch!)
-        th_l, th_r = apply_envelope(thumps[idx][0], thumps[idx][1], attack_ms=0.4, hold_ms=13.0, decay_tau_ms=25.0, max_ms=92.0)
-        mix_into(gun_l, gun_r, th_l, th_r, offset_sec=0.0, gain=0.88, pan=0.0)
+        # Layer A: Heavy caliber low-end chest punch (0..105ms)
+        th_l, th_r = apply_envelope(thumps[idx][0], thumps[idx][1], attack_ms=0.4, hold_ms=18.0, decay_tau_ms=32.0, max_ms=112.0)
+        mix_into(gun_l, gun_r, th_l, th_r, offset_sec=0.0, gain=1.05, pan=0.0)
 
-        # Layer B: Punchy automatic rifle midrange bark (0..84ms)
-        bk_l, bk_r = apply_envelope(barks[idx][0], barks[idx][1], attack_ms=0.3, hold_ms=11.0, decay_tau_ms=23.0, max_ms=88.0)
-        mix_into(gun_l, gun_r, bk_l, bk_r, offset_sec=0.0005, gain=0.95, pan=(idx % 3 - 1) * 0.05)
+        # Layer B: Dense automatic cannon midrange bark (0..100ms)
+        bk_l, bk_r = apply_envelope(barks[idx][0], barks[idx][1], attack_ms=0.3, hold_ms=16.0, decay_tau_ms=29.0, max_ms=105.0)
+        mix_into(gun_l, gun_r, bk_l, bk_r, offset_sec=0.0005, gain=1.10, pan=(idx % 3 - 1) * 0.05)
 
-        # Layer C: Crisp muzzle crack & rotary breech snap (0..55ms)
-        cr_l, cr_r = apply_envelope(cracks[idx][0], cracks[idx][1], attack_ms=0.2, hold_ms=6.0, decay_tau_ms=15.0, max_ms=58.0)
-        mix_into(gun_l, gun_r, cr_l, cr_r, offset_sec=0.001, gain=0.48, pan=0.04)
+        # Layer C: Supersonic muzzle crack & rotary breech snap (0..65ms)
+        cr_l, cr_r = apply_envelope(cracks[idx][0], cracks[idx][1], attack_ms=0.2, hold_ms=8.0, decay_tau_ms=19.0, max_ms=68.0)
+        mix_into(gun_l, gun_r, cr_l, cr_r, offset_sec=0.001, gain=0.60, pan=0.04)
 
-        # Compress/saturate the gunshot transient bus specifically for thick M134 density
-        gun_l, gun_r = soft_saturate_and_limit(gun_l, gun_r, drive=1.85, ceiling_db=-3.6)
+        # Heavy analog bus saturation for thick M134 Vulcan RMS body
+        gun_l, gun_r = soft_saturate_and_limit(gun_l, gun_r, drive=2.45, ceiling_db=-0.6)
 
         mix_l = gun_l[:]
         mix_r = gun_r[:]
 
         bs = bolt_snaps[idx % len(bolt_snaps)]
-        bs_l, bs_r = apply_envelope(bs[0], bs[1], attack_ms=0.4, hold_ms=6.0, decay_tau_ms=18.0, max_ms=65.0)
-        mix_into(mix_l, mix_r, bs_l, bs_r, offset_sec=0.022, gain=0.30, pan=-0.10)
+        bs_l, bs_r = apply_envelope(bs[0], bs[1], attack_ms=0.4, hold_ms=8.0, decay_tau_ms=22.0, max_ms=75.0)
+        mix_into(mix_l, mix_r, bs_l, bs_r, offset_sec=0.022, gain=0.44, pan=-0.10)
 
-        # Layer D: Authentic steel 6-barrel rotary cam bridge + post-burst mechanical deceleration coast!
-        # During rapid shots (every 80-120ms), the deceleration clicks after 120ms are masked by the next shot;
-        # when the final arrow of Strafe fires, those clicks emerge cleanly as the barrel spin-down tail!
+        # Layer D: Authentic steel 6-barrel rotary cam bridge + post-burst mechanical deceleration coast
         coast_l, coast_r = synth_rotary_geartrain_and_cam(
             dur_sec=0.340,
             rpm_start=980.0 + (idx % 3) * 40.0,
             rpm_end=160.0,
             cam_grains=cam_grains,
-            motor_amp=0.075,
-            cam_amp=0.28,
+            motor_amp=0.12,
+            cam_amp=0.45,
             is_spindown=True,
             seed=200 + idx,
         )
@@ -542,8 +541,8 @@ def build_all_assets(cc0_dir: Path = DEFAULT_CC0_DIR) -> tuple[list[Path], list[
             sh_l, sh_r = shells[s_i]
             mix_into(mix_l, mix_r, sh_l, sh_r, offset_sec=c_off, gain=c_gain, pan=c_pan)
 
-        # Master per-shot peak to -4.2 dBFS so 10-shot 2-frame (80ms) superposition stays < -0.5 dBFS!
-        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=1.18, ceiling_db=-4.2)
+        # Master per-shot peak to -0.30 dBFS with thick RMS density (~ -15.8 dB mean, matching vanilla multi_hd1.flac!)
+        mix_l, mix_r = soft_saturate_and_limit(mix_l, mix_r, drive=2.15, ceiling_db=-0.30)
         out_p = MOD_SFX_DIR / f"minigun_shot_hd{idx + 1}.flac"
         export_flac(mix_l, mix_r, out_p)
         shot_paths.append(out_p)
@@ -590,7 +589,9 @@ def verify_polyphony_and_specs(spinup_paths: list[Path], shot_paths: list[Path])
         n = int(total_dur * SR)
         sim_l = [0.0] * n
         sim_r = [0.0] * n
-        mix_into(sim_l, sim_r, spin_pcm[0], spin_pcm[1], offset_sec=0.0, gain=0.85)
+        # Model D2R FMOD `sfx/player-skills_hd` submix bus per-voice gain (~ -6.4 dB headroom)
+        fmod_bus_gain = 0.48
+        mix_into(sim_l, sim_r, spin_pcm[0], spin_pcm[1], offset_sec=0.0, gain=0.96 * fmod_bus_gain)
 
         rng = random.Random(42)
         last_idx = -1
@@ -598,8 +599,7 @@ def verify_polyphony_and_specs(spinup_paths: list[Path], shot_paths: list[Path])
             choices = [k for k in range(len(shot_pcms)) if k != last_idx]
             pick = rng.choice(choices)
             last_idx = pick
-            # D2R engine Volume Min..Max scaling (~0.84..0.96)
-            vol = rng.uniform(0.84, 0.96)
+            vol = rng.uniform(0.96, 1.00) * fmod_bus_gain
             mix_into(
                 sim_l,
                 sim_r,
