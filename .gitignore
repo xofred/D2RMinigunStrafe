@@ -1,0 +1,11 @@
+# macOS / OS metadata
+.DS_Store
+Thumbs.db
+
+# Temporary DSP / Python artifacts
+__pycache__/
+*.py[cod]
+*.tmp.wav
+
+# Packaged release archives (rebuilt from MinigunStrafe/)
+*.zip

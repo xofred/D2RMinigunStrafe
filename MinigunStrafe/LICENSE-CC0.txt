@@ -1,0 +1,14 @@
+CC0 1.0 Universal (Public Domain Dedication)
+=============================================
+
+1. Original Mod Code & Audio Mastering (`MinigunStrafe`)
+   Released under CC0 1.0 Universal (Public Domain).
+
+2. Source Audio Stems Attribution (Voluntary Credit — CC0 1.0 Public Domain)
+   Source firearm, steel breech bolt, cylinder ratchet, and brass cartridge casing
+   recordings (`96 kHz / 192 kHz 24-bit Stereo`) originate from:
+   - "The Free Firearm Sound Library" by Ben Jaszczak, Brian Nelson, Kevin Heras,
+     and Matthew Nanney (CC0 1.0 Universal Public Domain).
+   - Mirror reference: https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
+
+No copyrighted game binaries or proprietary audio assets are redistributed in this mod.

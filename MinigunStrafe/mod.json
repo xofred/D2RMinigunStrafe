@@ -1,0 +1,77 @@
+{
+  "$schema": "../config-schema.json",
+  "name": "Minigun Strafe SFX (加特林火神炮扫射音效)",
+  "description": "将亚马逊「扫射 (Strafe, Skill ID 26)」替换为火神炮机械旋转启动音、高密度厚重连射声与错落金属弹壳落地尾音。纯音效修改，零战斗数值改动，不影响普攻、多重箭、导引箭与 A1 罗格佣兵。",
+  "author": "ClownRadar Lab",
+  "website": "https://github.com/xofred/d2r-clown-radar",
+  "version": "1.0.0",
+  "config": [
+    {
+      "id": "volumePreset",
+      "name": "Volume Preset / 火神炮音量档位",
+      "description": "Adjusts Strafe minigun firing, mechanical spin-up, and shell casing volume relative to D2R master SFX.",
+      "type": "select",
+      "defaultValue": "balanced",
+      "options": [
+        {
+          "value": "heavy",
+          "name": "Heavy Vulcan / 重火力拉满 (115%)"
+        },
+        {
+          "value": "balanced",
+          "name": "Balanced / 标准均衡 (100% 推荐)"
+        },
+        {
+          "value": "moderate",
+          "name": "Moderate / 适中耐听 (80%)"
+        },
+        {
+          "value": "subtle",
+          "name": "Subtle / 低调内敛 (65%)"
+        }
+      ]
+    },
+    {
+      "id": "spinupMode",
+      "name": "Startup Sound / 扫射起手机械旋转音",
+      "description": "Controls the short 6-barrel rotary clutch spin-up sound when initiating a Strafe volley (stsound).",
+      "type": "select",
+      "defaultValue": "rotary",
+      "options": [
+        {
+          "value": "rotary",
+          "name": "Rotary Spin-Up / 火神炮六管机械启动音 (推荐)"
+        },
+        {
+          "value": "vanilla_grunt",
+          "name": "Vanilla Vocal / 保留原版女亚马逊起手呐喊"
+        },
+        {
+          "value": "silent",
+          "name": "None / 无起手音（仅连射+弹壳尾音）"
+        }
+      ]
+    },
+    {
+      "id": "applyToCrossbows",
+      "name": "Apply to Crossbows / 同时对十字弓扫射生效",
+      "description": "Applies the minigun firing & brass shell sound to Crossbow Strafe (strafebolt) in addition to Bow Strafe (strafearrow).",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "id": "pitchVariation",
+      "name": "Organic Pitch Variation / 随机微音高防机械感",
+      "description": "Adds subtle +/-5% pitch randomization across the 6 shot & shell variations for natural continuous rapid-fire texture.",
+      "type": "checkbox",
+      "defaultValue": true
+    },
+    {
+      "id": "legacySdSupport",
+      "name": "Legacy Graphics (G) Audio / 兼容怀旧画质模式音效",
+      "description": "Also deploys audio files to classic SD SFX paths so toggling Legacy Graphics (G) continues playing the minigun sound.",
+      "type": "checkbox",
+      "defaultValue": true
+    }
+  ]
+}
