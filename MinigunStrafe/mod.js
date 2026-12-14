@@ -1,5 +1,5 @@
 /**
- * D2R Minigun Strafe SFX Mod (D2RMM) — v1.1.0
+ * D2R Minigun Strafe SFX Mod (D2RMM) — v1.2.0
  * Target Game Version: Diablo II: Resurrected 3.4.29496.0 (Reign of the Warlock & Base/LoD)
  *
  * Architecture & Strict Isolation Guarantee:
@@ -67,10 +67,12 @@ const SHOT_SD_BASE = 'amazon_strafe_minigun_';
 const SHOT_HD_BASE = 'amazon_strafe_minigun_hd';
 
 const vol = VOLUME_PRESETS[config.volumePreset] || VOLUME_PRESETS.balanced;
-const shotPitchMin = config.pitchVariation ? '95' : '100';
-const shotPitchMax = config.pitchVariation ? '105' : '100';
-const spinPitchMin = config.pitchVariation ? '96' : '100';
-const spinPitchMax = config.pitchVariation ? '104' : '100';
+// Tight +/-2% pitch tolerance keeps the 120ms (3-frame) equal-power sin/cos crossfade
+// phase-locked so consecutive arrows fuse into one unbroken 3,500 RPM "BRRRRRRT"!
+const shotPitchMin = config.pitchVariation ? '98' : '100';
+const shotPitchMax = config.pitchVariation ? '102' : '100';
+const spinPitchMin = config.pitchVariation ? '97' : '100';
+const spinPitchMax = config.pitchVariation ? '103' : '100';
 
 // 1. Copy HD FLAC audio assets (`hd/global/sfx/skill/amazon/*.flac`)
 D2RMM.copyFile('hd', 'hd', true);

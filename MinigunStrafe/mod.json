@@ -4,7 +4,7 @@
   "description": "将亚马逊「扫射 (Strafe, Skill ID 26)」替换为火神炮机械旋转启动音、高密度厚重连射声与错落金属弹壳落地尾音。纯音效修改，零战斗数值改动，不影响普攻、多重箭、导引箭与 A1 罗格佣兵。",
   "author": "ClownRadar Lab",
   "website": "https://github.com/xofred/d2r-clown-radar",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "config": [
     {
       "id": "volumePreset",
@@ -62,7 +62,7 @@
     {
       "id": "pitchVariation",
       "name": "Organic Pitch Variation / 随机微音高防机械感",
-      "description": "Adds subtle +/-5% pitch randomization across the 6 shot & shell variations for natural continuous rapid-fire texture.",
+      "description": "Adds subtle +/-2% pitch micro-variation across the 6 rotary burst variations while keeping 3,500 RPM crossfade phase-locked.",
       "type": "checkbox",
       "defaultValue": true
     },

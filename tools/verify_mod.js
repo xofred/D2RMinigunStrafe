@@ -99,7 +99,7 @@ const modJson = JSON.parse(
   fs.readFileSync(path.join(MOD_DIR, 'mod.json'), 'utf8')
 );
 assert.equal(typeof modJson.name, 'string');
-assert.equal(modJson.version, '1.1.0');
+assert.equal(modJson.version, '1.2.0');
 assert.ok(Array.isArray(modJson.config) && modJson.config.length === 5);
 
 const sfxDir = path.join(MOD_DIR, 'hd', 'global', 'sfx', 'skill', 'amazon');
@@ -279,6 +279,8 @@ console.log('  Verified missiles.txt & base/missiles.txt: arrow, bolt, multiples
   assert.equal(hdShotHead.Falloff, '0');
   assert.equal(hdShotHead.Priority, '100');
   assert.equal(hdShotHead['Volume Max'], '255');
+  assert.equal(hdShotHead['Pitch Min'], '98');
+  assert.equal(hdShotHead['Pitch Max'], '102');
 
   const hdSpinHead = appended.find((r) => r.Sound === 'amazon_strafe_spinup_hd1');
   assert.equal(hdSpinHead['Group Size'], '3');
