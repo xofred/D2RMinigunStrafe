@@ -1,5 +1,5 @@
 /**
- * D2R Minigun Strafe SFX Mod (D2RMM) — v1.3.0
+ * D2R Minigun Strafe SFX Mod (D2RMM) — v1.4.0
  * Target Game Version: Diablo II: Resurrected 3.4.29496.0 (Reign of the Warlock & Base/LoD)
  *
  * Architecture & Strict Isolation Guarantee:
@@ -17,35 +17,65 @@
  *    isolates the Minigun sound 100% to Strafe without touching Normal Attack, Multiple Shot,
  *    Guided Arrow, Elemental Arrows, Act 1 Rogue Mercenaries, or any combat/frame math!
  *
- * v1.3.0 FMOD 3D Attenuation & Combat Bus Fixes:
- * - `Tracking = 0`: Anchors the M134 muzzle roar and falling brass shell casings at the
- *   Amazon's firing coordinates (`distance = 0` from listener) for the entire 700ms duration
- *   instead of riding the flying `strafearrow` downrange off-screen!
- * - `Falloff = 3`: Uses D2R's screen-wide Boss/Thunder 3D curve (replacing `Falloff = 0`,
- *   which in D2R `sounds.txt` is the tiny short-range ambient torch curve!).
- * - `Channel = sfx/combat/impacts_hd` (`Priority = 200`, `3dSpread = 180`): High-polyphony
- *   (`Compound = 0` arrow impact bus) dry combat routing immune to Frost Nova / Firestorm
- *   submix ducking on `sfx/player-skills_hd` (with `sfx/combat/explosion_hd` on `overdrive`).
+ * v1.4.0 Sanctuary In-World Spatial Integration:
+ * - `Channel = sfx/player-skills_hd` + `Priority = 100`: Routes through D2R's native player
+ *   skill bus so gunfire & brass shells inherit Sanctuary's outdoor/dungeon environment reverb
+ *   and NEVER trigger `impacts_hd` FMOD sidechain ducking against music, monsters, or impacts!
+ * - `Tracking = 0` + `Falloff = 2` + `3dSpread = 75`: Anchors the minigun muzzle and falling
+ *   brass casings at the Amazon's feet (eliminating `v1.2.0`'s flying-arrow volume dropoff)
+ *   while preserving natural 3D isometric spatial positioning on monitor speakers & headphones.
  */
 
 const VOLUME_PRESETS = {
-  overdrive: {
-    shotSdChannel: 'sfx/combat/impacts_sd',
-    shotHdChannel: 'sfx/combat/explosion_hd',
+  balanced: {
+    shotSdChannel: 'sfx/player-skills_sd',
+    shotHdChannel: 'sfx/player-skills_hd',
     spinSdChannel: 'sfx/player-skills_sd',
-    spinHdChannel: 'sfx/eax/player-skills_shouts',
-    shotMin: '255',
+    spinHdChannel: 'sfx/player-skills_hd',
+    shotMin: '226',
+    shotMax: '240',
+    spinMin: '215',
+    spinMax: '230',
+    is2D: '0',
+    tracking: '0',
+    falloff: '2',
+    priority: '100',
+    spread: '75',
+    lfe: '25',
+  },
+  frontline: {
+    shotSdChannel: 'sfx/player-skills_sd',
+    shotHdChannel: 'sfx/player-skills_hd',
+    spinSdChannel: 'sfx/player-skills_sd',
+    spinHdChannel: 'sfx/player-skills_hd',
+    shotMin: '250',
     shotMax: '255',
-    spinMin: '255',
-    spinMax: '255',
+    spinMin: '240',
+    spinMax: '250',
     is2D: '0',
     tracking: '0',
     falloff: '3',
-    priority: '200',
-    spread: '180',
-    lfe: '35',
+    priority: '110',
+    spread: '95',
+    lfe: '28',
   },
-  balanced: {
+  moderate: {
+    shotSdChannel: 'sfx/player-skills_sd',
+    shotHdChannel: 'sfx/player-skills_hd',
+    spinSdChannel: 'sfx/player-skills_sd',
+    spinHdChannel: 'sfx/player-skills_hd',
+    shotMin: '178',
+    shotMax: '192',
+    spinMin: '168',
+    spinMax: '182',
+    is2D: '0',
+    tracking: '0',
+    falloff: '2',
+    priority: '90',
+    spread: '65',
+    lfe: '20',
+  },
+  overdrive: {
     shotSdChannel: 'sfx/combat/impacts_sd',
     shotHdChannel: 'sfx/combat/impacts_hd',
     spinSdChannel: 'sfx/player-skills_sd',
@@ -59,39 +89,7 @@ const VOLUME_PRESETS = {
     falloff: '3',
     priority: '200',
     spread: '180',
-    lfe: '30',
-  },
-  moderate: {
-    shotSdChannel: 'sfx/player-skills_sd',
-    shotHdChannel: 'sfx/player-skills_hd',
-    spinSdChannel: 'sfx/player-skills_sd',
-    spinHdChannel: 'sfx/player-skills_hd',
-    shotMin: '220',
-    shotMax: '235',
-    spinMin: '210',
-    spinMax: '225',
-    is2D: '0',
-    tracking: '0',
-    falloff: '2',
-    priority: '180',
-    spread: '120',
-    lfe: '25',
-  },
-  subtle: {
-    shotSdChannel: 'sfx/player-skills_sd',
-    shotHdChannel: 'sfx/player-skills_hd',
-    spinSdChannel: 'sfx/player-skills_sd',
-    spinHdChannel: 'sfx/player-skills_hd',
-    shotMin: '155',
-    shotMax: '175',
-    spinMin: '145',
-    spinMax: '165',
-    is2D: '0',
-    tracking: '0',
-    falloff: '2',
-    priority: '120',
-    spread: '90',
-    lfe: '20',
+    lfe: '35',
   },
 };
 
@@ -183,13 +181,13 @@ patchTsvVariants(
     }
 
     const sdTemplate =
-      sounds.rows.find((r) => r.Sound === 'impact_arrow_1') ||
       sounds.rows.find((r) => r.Sound === 'amazon_multi_arrow_1') ||
+      sounds.rows.find((r) => r.Sound === 'impact_arrow_1') ||
       sounds.rows[sounds.rows.length - 1];
 
     const hdTemplate =
-      sounds.rows.find((r) => r.Sound === 'impact_arrow_hd_1') ||
       sounds.rows.find((r) => r.Sound === 'amazon_multi_arrow_hd1') ||
+      sounds.rows.find((r) => r.Sound === 'impact_arrow_hd_1') ||
       sounds.rows[sounds.rows.length - 1];
 
     let nextIdx = findMaxSoundIndex(sounds.rows) + 1;
@@ -315,9 +313,8 @@ patchTsvVariants(
     }
 
     // D. Rapid-Fire Minigun Shot + Brass Casings HD group
-    //    `Tracking = 0` + `Falloff = 3` + `Priority = 200` + `Channel = sfx/combat/impacts_hd`
-    //    keeps every 3,500 RPM "BRRRRRRT" slice and brass casing anchored right at the Amazon
-    //    with zero flying-arrow rolloff and zero Frost Nova submix ducking!
+    //    `Channel = sfx/player-skills_hd` + `Tracking = 0` + `Falloff = 2` + `Priority = 100`
+    //    blends organically into D2R's world environment reverb without ducking other game audio!
     for (let i = 1; i <= SHOT_GROUP_SIZE; i += 1) {
       sounds.rows.push(
         buildSoundRow(hdTemplate, nextIdx, {

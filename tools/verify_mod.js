@@ -99,7 +99,7 @@ const modJson = JSON.parse(
   fs.readFileSync(path.join(MOD_DIR, 'mod.json'), 'utf8')
 );
 assert.equal(typeof modJson.name, 'string');
-assert.equal(modJson.version, '1.3.0');
+assert.equal(modJson.version, '1.4.0');
 assert.ok(Array.isArray(modJson.config) && modJson.config.length === 5);
 
 const sfxDir = path.join(MOD_DIR, 'hd', 'global', 'sfx', 'skill', 'amazon');
@@ -276,12 +276,12 @@ console.log('  Verified missiles.txt & base/missiles.txt: arrow, bolt, multiples
   assert.equal(hdShotHead['Defer Inst'], '0');
   assert.equal(hdShotHead['Stop Inst'], '0');
   assert.equal(hdShotHead.Tracking, '0');
-  assert.equal(hdShotHead.Falloff, '3');
-  assert.equal(hdShotHead.Priority, '200');
-  assert.equal(hdShotHead['3dSpread'], '180');
-  assert.equal(hdShotHead.Channel, 'sfx/combat/impacts_hd');
-  assert.equal(hdShotHead['Volume Min'], '255');
-  assert.equal(hdShotHead['Volume Max'], '255');
+  assert.equal(hdShotHead.Falloff, '2');
+  assert.equal(hdShotHead.Priority, '100');
+  assert.equal(hdShotHead['3dSpread'], '75');
+  assert.equal(hdShotHead.Channel, 'sfx/player-skills_hd');
+  assert.equal(hdShotHead['Volume Min'], '226');
+  assert.equal(hdShotHead['Volume Max'], '240');
   assert.equal(hdShotHead['Pitch Min'], '98');
   assert.equal(hdShotHead['Pitch Max'], '102');
 

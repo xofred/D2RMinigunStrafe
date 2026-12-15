@@ -1,33 +1,33 @@
 {
   "$schema": "../config-schema.json",
   "name": "Minigun Strafe SFX (加特林火神炮扫射音效)",
-  "description": "将亚马逊「扫射 (Strafe, Skill ID 26)」替换为火神炮机械旋转启动音、高密度 3,500 RPM 厚重连射声与错落金属弹壳落地尾音。纯音效修改，零战斗数值改动，不影响普攻、多重箭、导引箭与 A1 罗格佣兵。",
+  "description": "将亚马逊「扫射 (Strafe, Skill ID 26)」替换为融入庇护之地空间混响的火神炮机械启动音、3,500 RPM 厚重连射声与错落金属弹壳尾音。针对显示器音箱与耳机频响双重校准，纯音效修改，零战斗数值改动。",
   "author": "ClownRadar Lab",
   "website": "https://github.com/xofred/d2r-clown-radar",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "config": [
     {
       "id": "volumePreset",
-      "name": "Volume Preset / 火神炮音量档位",
-      "description": "Adjusts Strafe minigun firing, mechanical spin-up, FMOD combat submix routing, and shell casing loudness.",
+      "name": "Volume & Mix Preset / 混音融合与音量档位",
+      "description": "Controls how Strafe blends into D2R's Sanctuary world reverb, spatial stage, and surrounding combat SFX.",
       "type": "select",
       "defaultValue": "balanced",
       "options": [
         {
-          "value": "overdrive",
-          "name": "Overdrive Artillery / 狂暴重炮轰炸总线 (160% 爆炸通道·碾压全场)"
+          "value": "balanced",
+          "name": "Sanctuary Native / 原生世界融合 (100% 推荐默认·不压背景音·音箱友好)"
         },
         {
-          "value": "balanced",
-          "name": "Full Vulcan Combat / 满血实战穿透火力 (120% 推荐默认·无惧冰环混战)"
+          "value": "frontline",
+          "name": "Frontline Heavy / 前排突出火力 (115% 保留空间融合·枪声略靠前)"
         },
         {
           "value": "moderate",
-          "name": "Moderate / 适中耐听 (85%)"
+          "name": "Soft Blend / 柔和背景融合 (80% 深夜长刷耐听)"
         },
         {
-          "value": "subtle",
-          "name": "Subtle / 低调内敛 (60%)"
+          "value": "overdrive",
+          "name": "Overdrive Meme / 狂暴压制整活档 (150% 旧版盖全场效果)"
         }
       ]
     },
