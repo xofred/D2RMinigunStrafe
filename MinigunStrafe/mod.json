@@ -3,7 +3,7 @@
   "name": "Minigun Strafe SFX (加特林火神炮扫射音效)",
   "description": "将亚马逊「扫射 (Strafe, Skill ID 26)」替换为融入庇护之地空间混响的火神炮机械启动音、3,500 RPM 厚重连射声与错落金属弹壳尾音。针对显示器音箱与耳机频响双重校准，纯音效修改，零战斗数值改动。",
   "author": "ClownRadar Lab",
-  "website": "https://github.com/xofred/d2r-clown-radar",
+  "website": "https://github.com/xofred/D2RMinigunStrafe",
   "version": "1.4.0",
   "config": [
     {

@@ -8,4 +8,5 @@ __pycache__/
 *.tmp.wav
 
 # Packaged release archives (rebuilt from MinigunStrafe/)
+dist/
 *.zip
